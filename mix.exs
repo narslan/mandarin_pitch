@@ -24,8 +24,8 @@ defmodule MandarinPitch.MixProject do
             "aarch64-linux-gnu" => "aarch64-linux-gnu-"
           },
           {:unix, :darwin} => %{
-            "x86_64-apple-darwin" => {"gcc", "-arch x86_64"},
-            "aarch64-apple-darwin" => {"gcc", "-arch arm64"}
+            "x86_64-apple-darwin" => {"gcc -arch x86_64", "g++ -arch x86_64"},
+            "aarch64-apple-darwin" => {"gcc -arch arm64", "g++ -arch arm64"}
           }
         }
       ],
