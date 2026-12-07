@@ -1,6 +1,6 @@
 # MandarinPitch
 
-Elixir NIF bindings built for vocal pitch extraction and Mandarin tone contour visualization( It is a separate Phoenix project) .
+Elixir NIF bindings built for vocal pitch extraction and Mandarin tone contour visualization.
 
 ## Features
 

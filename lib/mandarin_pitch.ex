@@ -51,7 +51,7 @@ defmodule MandarinPitch do
   end
 
   @doc """
-  Extracts pitch directly from an audio file (.mp3, .wav, .flac, .ogg).
+  Extracts pitch directly from an .mp3 audio file.
   Returns `{:ok, [{timestamp_sec, pitch_hz}, ...]}`.
   """
   def extract_pitch_from_file(path, opts \\ []) when is_binary(path) do
@@ -175,7 +175,10 @@ defmodule MandarinPitch do
 
         min_hz = if len_hz > 0, do: Float.round(hd(sorted_hz), 1), else: 0.0
         max_hz = if len_hz > 0, do: Float.round(List.last(sorted_hz), 1), else: 0.0
-        median_hz = if len_hz > 0, do: Float.round(Enum.at(sorted_hz, div(len_hz, 2)), 1), else: 0.0
+
+        median_hz =
+          if len_hz > 0, do: Float.round(Enum.at(sorted_hz, div(len_hz, 2)), 1), else: 0.0
+
         mean_hz = if len_hz > 0, do: Float.round(Enum.sum(sorted_hz) / len_hz, 1), else: 0.0
 
         {tone_num, tone_name, tone_desc} = classify_mandarin_tone(s_vals)
@@ -197,7 +200,7 @@ defmodule MandarinPitch do
   end
 
   @doc """
-  Returns idealized reference semitone curves for standard Mandarin tones (Chao 5-level scale).
+  Returns idealized reference semitone curves for standard Mandarin tones.
   """
   def reference_tones do
     %{
@@ -229,6 +232,7 @@ defmodule MandarinPitch do
   def reference_tone(3) do
     for i <- 0..20 do
       t = i / 20.0
+
       s =
         if t <= 0.55 do
           -0.5 - 3.3 * :math.sin(t / 0.55 * (:math.pi() / 2))
@@ -265,22 +269,23 @@ defmodule MandarinPitch do
     delta = s_end - s_start
 
     min_idx = Enum.find_index(s_vals, &(&1 == s_min))
+
     is_dipping =
       min_idx > div(n, 6) and min_idx < div(5 * n, 6) and
-        (s_start - s_min > 1.2) and (s_end - s_min > 0.8)
+        s_start - s_min > 1.2 and s_end - s_min > 0.8
 
     cond do
       is_dipping ->
-        {3, "Tone 3 (上声 • Dipping)", "Dips low before rising up (214)."}
+        {3, "Tone 3 (上声 • Dipping)", "Dips low before rising up."}
 
       delta < -2.2 and s_start > s_end ->
-        {4, "Tone 4 (去声 • Falling)", "Starts high and drops sharply (51)."}
+        {4, "Tone 4 (去声 • Falling)", "Starts high and drops sharply."}
 
       delta > 1.8 and s_end > s_start ->
-        {2, "Tone 2 (阳平 • Rising)", "Starts mid-range and rises steadily to high (35)."}
+        {2, "Tone 2 (阳平 • Rising)", "Starts mid-range and rises steadily to high."}
 
       range < 2.8 and abs(delta) < 1.6 ->
-        {1, "Tone 1 (阴平 • High Level)", "High and stable pitch contour (55)."}
+        {1, "Tone 1 (阴平 • High Level)", "High and stable pitch contour."}
 
       delta < -1.5 ->
         {4, "Tone 4 (去声 • Falling)", "Overall falling pitch trajectory."}
