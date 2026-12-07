@@ -26,15 +26,14 @@ defmodule MandarinPitchTest do
   end
 
   test "analyzes pitch and detects tone" do
-    shui3_path = Path.expand("shui.mp3", __DIR__)
+    shui3_path = Path.expand("../shui.mp3", __DIR__)
+    assert File.exists?(shui3_path)
 
-    if File.exists?(shui3_path) do
-      {:ok, pts} = MandarinPitch.extract_pitch_from_file(shui3_path)
-      analysis = MandarinPitch.analyze_pitch(pts)
-      assert analysis.detected_tone == 3
-      assert analysis.duration_sec > 0.2
-      assert analysis.median_hz > 100.0
-    end
+    {:ok, pts} = MandarinPitch.extract_pitch_from_file(shui3_path)
+    analysis = MandarinPitch.analyze_pitch(pts)
+    assert analysis.detected_tone == 3
+    assert analysis.duration_sec > 0.2
+    assert analysis.median_hz > 100.0
   end
 
   test "generates reference tones" do

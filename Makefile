@@ -11,7 +11,15 @@ AUBIO_DIR := $(BUILD_DEPS_DIR)/src
 AUBIO_SRC := $(AUBIO_DIR)/src
 AUBIO_INC := $(BUILD_DEPS_DIR)/include
 
-# Exclude optional backend files that require external libraries (fftw, rubberband, sndfile, avcodec, etc.)
+# Clone aubio immediately at parse time if not present so $(wildcard ...) finds all .c files
+ifeq ($(wildcard $(AUBIO_SRC)/aubio.h),)
+$(info Fetching aubio...)
+$(shell mkdir -p $(BUILD_DEPS_DIR) $(AUBIO_INC) && \
+	git clone --depth 1 $(AUBIO_REPO) $(AUBIO_DIR) && \
+	cd $(AUBIO_DIR) && git fetch --depth 1 origin $(AUBIO_REV) && git checkout FETCH_HEAD && \
+	ln -sfn $(AUBIO_SRC) $(AUBIO_INC)/aubio)
+endif
+
 AUBIO_EXCLUDE := \
 	$(AUBIO_SRC)/spectral/dct_fftw.c \
 	$(AUBIO_SRC)/spectral/dct_ipp.c \
@@ -52,24 +60,14 @@ endif
 
 all: $(NIF_PATH)
 
-# 1. Fetch aubio and create <aubio/*.h> header directory
-$(AUBIO_SRC)/aubio.h:
-	@mkdir -p $(BUILD_DEPS_DIR) $(AUBIO_INC)
-	git clone --depth 1 $(AUBIO_REPO) $(AUBIO_DIR)
-	cd $(AUBIO_DIR) && git fetch --depth 1 origin $(AUBIO_REV) && git checkout FETCH_HEAD
-	ln -sfn $(AUBIO_SRC) $(AUBIO_INC)/aubio
-
-# 2. Compile aubio object files (suppress third-party compiler warnings)
-$(OBJ_DIR)/aubio/%.o: $(AUBIO_SRC)/%.c $(AUBIO_SRC)/aubio.h
+$(OBJ_DIR)/aubio/%.o: $(AUBIO_SRC)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -w -c $< -o $@
 
-# 3. Compile NIF object files
-$(OBJ_DIR)/nif/%.o: $(C_SRC)/%.c $(AUBIO_SRC)/aubio.h
+$(OBJ_DIR)/nif/%.o: $(C_SRC)/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# 4. Link everything into the final NIF shared library
 $(NIF_PATH): $(NIF_OBJS) $(AUBIO_OBJS)
 	@mkdir -p $(PRIV_DIR)
 	$(CC) $(NIF_OBJS) $(AUBIO_OBJS) -o $(NIF_PATH) $(LDFLAGS)

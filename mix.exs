@@ -2,11 +2,13 @@ defmodule MandarinPitch.MixProject do
   use Mix.Project
   @github_url "https://github.com/narslan/mandarin_pitch/releases/download"
   @version "0.1.0"
+
   def project do
     [
       app: :mandarin_pitch,
       version: @version,
       elixir: "~> 1.20",
+      package: package(),
       compilers: [:elixir_make] ++ Mix.compilers(),
       make_targets: ["all", "-s"],
       make_clean: ["clean"],
@@ -22,8 +24,8 @@ defmodule MandarinPitch.MixProject do
             "aarch64-linux-gnu" => "aarch64-linux-gnu-"
           },
           {:unix, :darwin} => %{
-            "x86_64-apple-darwin" => "x86_64-apple-darwin-",
-            "aarch64-apple-darwin" => "aarch64-apple-darwin-"
+            "x86_64-apple-darwin" => {"gcc", "-arch x86_64"},
+            "aarch64-apple-darwin" => {"gcc", "-arch arm64"}
           }
         }
       ],
@@ -31,7 +33,6 @@ defmodule MandarinPitch.MixProject do
     ]
   end
 
-  # Run "mix help compile.app" to learn about applications.
   def application do
     [
       extra_applications: [:logger]
@@ -47,6 +48,7 @@ defmodule MandarinPitch.MixProject do
 
   defp package do
     [
+      description: "Vocal pitch extraction with Elixir and aubio",
       files: ~w(lib c_src Makefile mix.exs checksum.exs README.md LICENSE),
       licenses: ["MIT"],
       links: %{"GitHub" => "https://github.com/narslan/mandarin_pitch"}

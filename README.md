@@ -4,7 +4,7 @@ Elixir NIF bindings built for vocal pitch extraction and Mandarin tone contour v
 
 ## Features
 
-- **Direct Audio File Analysis:** Extract pitch contours directly from `.mp3`, `.wav`, `.flac`, or `.ogg` files .
+- **Audio File Analysis:** Extract pitch contours from `.mp3` files and from raw PCM Buffers(Browser/ Web Audio). 
 
 - **Speaker-Independent Normalization:** Includes helpers to filter unvoiced frames and convert raw contours into relative semitone curves for comparing Mandarin tones across different vocal ranges.
 
