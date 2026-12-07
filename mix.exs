@@ -51,6 +51,7 @@ defmodule MandarinPitch.MixProject do
 
   defp deps do
     [
+      {:ex_doc, ">= 0.0.0", only: :dev, runtime: false},
       {:elixir_make, "~> 0.10", runtime: false},
       {:cc_precompiler, "~> 0.1", optional: true, runtime: false}
     ]
