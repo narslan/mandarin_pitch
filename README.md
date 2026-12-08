@@ -16,7 +16,7 @@ Add `mandarin_pitch` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:mandarin_pitch, "~> 0.1"}
+    {:mandarin_pitch, "~> 0.2"}
   ]
 end
 ```
