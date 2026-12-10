@@ -85,7 +85,7 @@ static ERL_NIF_TERM extract_pitch_file(ErlNifEnv* env, int argc, const ERL_NIF_T
 	char method[32];
 	double tolerance, silence_db;
 
-	if(argc != 7 || !enif_get_string(env, argv[0], path, sizeof(path), ERL_NIF_LATIN1) ||
+	if(argc != 7 || !enif_get_string(env, argv[0], path, sizeof(path), ERL_NIF_UTF8) ||
 	   !enif_get_uint(env, argv[1], &sample_rate) || !enif_get_uint(env, argv[2], &win_s) ||
 	   !enif_get_uint(env, argv[3], &hop_s) ||
 	   !enif_get_string(env, argv[4], method, sizeof(method), ERL_NIF_LATIN1) ||

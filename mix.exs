@@ -1,7 +1,7 @@
 defmodule MandarinPitch.MixProject do
   use Mix.Project
   @github_url "https://github.com/narslan/mandarin_pitch/releases/download"
-  @version "0.2.0"
+  @version "0.3.0"
 
   def project do
     [

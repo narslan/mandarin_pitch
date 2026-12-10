@@ -30,16 +30,4 @@ defmodule MandarinPitch.NIF do
       ) do
     :erlang.nif_error(:nif_not_loaded)
   end
-
-  def extract_pitch_from_file(path, opts \\ []) when is_binary(path) do
-    MandarinPitch.NIF.extract_pitch_file_nif(
-      String.to_charlist(Path.expand(path)),
-      opts[:sample_rate],
-      opts[:win_size],
-      opts[:hop_size],
-      String.to_charlist(opts[:method]),
-      opts[:tolerance] / 1,
-      opts[:silence_db] / 1
-    )
-  end
 end

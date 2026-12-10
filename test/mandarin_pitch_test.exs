@@ -36,6 +36,17 @@ defmodule MandarinPitchTest do
     assert analysis.median_hz > 100.0
   end
 
+  test "filename with han character" do
+    yi_path = Path.expand("../cmn-一.mp3", __DIR__)
+    assert File.exists?(yi_path)
+
+    {:ok, pts} = MandarinPitch.extract_pitch_from_file(yi_path)
+    analysis = MandarinPitch.analyze_pitch(pts)
+    assert analysis.detected_tone == 1
+    assert analysis.duration_sec > 0.2
+    assert analysis.median_hz > 100.0
+  end
+
   test "generates reference tones" do
     refs = MandarinPitch.reference_tones()
     assert Map.has_key?(refs, 1)

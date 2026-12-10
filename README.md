@@ -4,10 +4,9 @@ Elixir NIF bindings built for vocal pitch extraction and Mandarin tone contour v
 
 ## Features
 
-- **Audio File Analysis:** Extract pitch contours from `.mp3` files and from raw PCM Buffers(Browser/ Web Audio). 
+- **Audio File Analysis:** Extract pitch contours from `.mp3` files and from raw PCM Buffers(Browser/ Web Audio).
 
 - **Speaker-Independent Normalization:** Includes helpers to filter unvoiced frames and convert raw contours into relative semitone curves for comparing Mandarin tones across different vocal ranges.
-
 
 ## Installation
 
@@ -16,7 +15,7 @@ Add `mandarin_pitch` to your list of dependencies in `mix.exs`:
 ```elixir
 def deps do
   [
-    {:mandarin_pitch, "~> 0.2"}
+    {:mandarin_pitch, "~> 0.3"}
   ]
 end
 ```
@@ -52,9 +51,11 @@ For live recordings captured from a browser `AudioContext` as 32-bit little-endi
 ```elixir
 points = MandarinPitch.extract_pitch(pcm_f32_binary, sample_rate: 16_000)
 ```
+
 ## Credits
-Test file: shui.mp3 
-Thanks to Yue Tan, CC-by-sa [audio-cmn](https://github.com/hugolpz/audio-cmn) 
+
+Test file: shui.mp3
+Thanks to Yue Tan, CC-by-sa [audio-cmn](https://github.com/hugolpz/audio-cmn)
 
 ## License
 
