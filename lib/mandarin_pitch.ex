@@ -18,42 +18,31 @@ defmodule MandarinPitch do
   @doc """
   Extracts pitch from a raw 32-bit float PCM binary (e.g. from browser AudioContext).
   Returns `{:ok, [{timestamp_sec, pitch_hz}, ...]}` with unvoiced noise filtered,
-  or the raw `[{timestamp_sec, pitch_hz, confidence}, ...]` if `raw: true`.
+  or `{:ok, [{timestamp_sec, pitch_hz, confidence}, ...]}` if `raw: true`.
   """
+  @spec extract_pitch(binary(), keyword()) :: {:ok, [tuple()]} | {:error, term()}
   def extract_pitch(pcm_f32_binary, opts \\ []) when is_binary(pcm_f32_binary) do
     opts = Keyword.merge(@default_opts, opts)
 
-    try do
-      frames =
-        MandarinPitch.NIF.extract_pitch_nif(
-          pcm_f32_binary,
-          opts[:sample_rate],
-          opts[:win_size],
-          opts[:hop_size],
-          String.to_charlist(opts[:method]),
-          opts[:tolerance] / 1,
-          opts[:silence_db] / 1
-        )
-
-      if opts[:raw] do
-        {:ok, frames}
-      else
-        voiced =
-          frames
-          |> Enum.filter(fn {_t, hz, _conf} -> hz >= opts[:min_hz] and hz <= opts[:max_hz] end)
-          |> Enum.map(fn {t, hz, _conf} -> {t, hz} end)
-
-        {:ok, voiced}
-      end
-    rescue
-      e -> {:error, Exception.message(e)}
+    with {:ok, frames} <-
+           MandarinPitch.NIF.extract_pitch_nif(
+             pcm_f32_binary,
+             opts[:sample_rate],
+             opts[:win_size],
+             opts[:hop_size],
+             String.to_charlist(opts[:method]),
+             opts[:tolerance] / 1,
+             opts[:silence_db] / 1
+           ) do
+      {:ok, format_frames(frames, opts)}
     end
   end
 
   @doc """
-  Extracts pitch directly from an .mp3 audio file.
+  Extracts pitch directly from an `.mp3` audio file.
   Returns `{:ok, [{timestamp_sec, pitch_hz}, ...]}`.
   """
+  @spec extract_pitch_from_file(String.t(), keyword()) :: {:ok, [tuple()]} | {:error, term()}
   def extract_pitch_from_file(path, opts \\ []) when is_binary(path) do
     opts =
       @default_opts
@@ -70,30 +59,35 @@ defmodule MandarinPitch do
              opts[:tolerance] / 1,
              opts[:silence_db] / 1
            ) do
-      if opts[:raw] do
-        {:ok, frames}
-      else
-        voiced =
-          frames
-          |> Enum.filter(fn {_t, hz, _conf} -> hz >= opts[:min_hz] and hz <= opts[:max_hz] end)
-          |> Enum.map(fn {t, hz, _conf} -> {t, hz} end)
+      {:ok, format_frames(frames, opts)}
+    end
+  end
 
-        {:ok, voiced}
-      end
+  defp format_frames(frames, opts) do
+    if opts[:raw] do
+      frames
+    else
+      min_hz = opts[:min_hz]
+      max_hz = opts[:max_hz]
+
+      frames
+      |> Enum.filter(fn {_t, hz, _conf} -> hz >= min_hz and hz <= max_hz end)
+      |> Enum.map(fn {t, hz, _conf} -> {t, hz} end)
     end
   end
 
   @doc """
   Converts pitch points in Hertz to semitones relative to median pitch:
   `semitones = 12 * log2(hz / median_hz)`.
-  Timestamps are normalized so the first voiced frame starts at 0.0s.
+  Timestamps are normalized so the first voiced frame starts at `0.0s`.
   """
   def to_semitones({:ok, points}), do: to_semitones(points)
   def to_semitones([]), do: []
 
   def to_semitones(points) when is_list(points) do
     normalized_points =
-      Enum.map(points, fn
+      points
+      |> Enum.map(fn
         {t, hz, _conf} -> {t * 1.0, hz * 1.0}
         {t, hz} -> {t * 1.0, hz * 1.0}
       end)
@@ -104,8 +98,7 @@ defmodule MandarinPitch do
         []
 
       pts ->
-        hz_values = Enum.map(pts, &elem(&1, 1)) |> Enum.sort()
-        median_hz = Enum.at(hz_values, div(length(hz_values), 2))
+        median_hz = pts |> Enum.map(&elem(&1, 1)) |> median()
         start_t = elem(hd(pts), 0)
 
         if median_hz > 0.0 do
@@ -121,6 +114,7 @@ defmodule MandarinPitch do
 
   @doc """
   Computes comprehensive pitch analysis metrics and classifies the closest Mandarin tone.
+  Accepts `{t, hz}`, `{t, hz, conf}`, or precomputed `{t, semitone}` lists.
   """
   def analyze_pitch(points_or_semitones)
 
@@ -175,10 +169,7 @@ defmodule MandarinPitch do
 
         min_hz = if len_hz > 0, do: Float.round(hd(sorted_hz), 1), else: 0.0
         max_hz = if len_hz > 0, do: Float.round(List.last(sorted_hz), 1), else: 0.0
-
-        median_hz =
-          if len_hz > 0, do: Float.round(Enum.at(sorted_hz, div(len_hz, 2)), 1), else: 0.0
-
+        median_hz = if len_hz > 0, do: Float.round(median(sorted_hz), 1), else: 0.0
         mean_hz = if len_hz > 0, do: Float.round(Enum.sum(sorted_hz) / len_hz, 1), else: 0.0
 
         {tone_num, tone_name, tone_desc} = classify_mandarin_tone(s_vals)
@@ -202,6 +193,7 @@ defmodule MandarinPitch do
   @doc """
   Returns idealized reference semitone curves for standard Mandarin tones.
   """
+  @spec reference_tones() :: %{1..4 => [{float(), float()}]}
   def reference_tones do
     %{
       1 => reference_tone(1),
@@ -212,8 +204,9 @@ defmodule MandarinPitch do
   end
 
   @doc """
-  Returns normalized {time_ratio, semitones} points for a given tone (1, 2, 3, or 4).
+  Returns normalized `{time_ratio, semitones}` points for a given tone (`1`, `2`, `3`, or `4`).
   """
+  @spec reference_tone(1..4) :: [{float(), float()}]
   def reference_tone(1) do
     for i <- 0..20 do
       t = Float.round(i / 20.0, 2)
@@ -268,11 +261,17 @@ defmodule MandarinPitch do
     range = s_max - s_min
     delta = s_end - s_start
 
-    min_idx = Enum.find_index(s_vals, &(&1 == s_min))
+    low_bound = div(n, 6)
+    high_bound = div(5 * n, 6)
 
-    is_dipping =
-      min_idx > div(n, 6) and min_idx < div(5 * n, 6) and
-        s_start - s_min > 1.2 and s_end - s_min > 0.8
+    has_interior_dip =
+      s_vals
+      |> Enum.with_index()
+      |> Enum.any?(fn {val, idx} ->
+        val == s_min and idx > low_bound and idx < high_bound
+      end)
+
+    is_dipping = has_interior_dip and s_start - s_min > 1.2 and s_end - s_min > 0.8
 
     cond do
       is_dipping ->
@@ -295,6 +294,20 @@ defmodule MandarinPitch do
 
       true ->
         {:unclear, "Unclear Tone", "Pitch variation is borderline or ambiguous."}
+    end
+  end
+
+  defp median([]), do: 0.0
+
+  defp median(values) do
+    sorted = Enum.sort(values)
+    len = length(sorted)
+    mid = div(len, 2)
+
+    if rem(len, 2) == 1 do
+      Enum.at(sorted, mid) * 1.0
+    else
+      (Enum.at(sorted, mid - 1) + Enum.at(sorted, mid)) / 2.0
     end
   end
 

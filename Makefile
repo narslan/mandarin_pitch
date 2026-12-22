@@ -44,7 +44,7 @@ NIF_OBJS := $(patsubst $(C_SRC)/%.c, $(OBJ_DIR)/nif/%.o, $(NIF_SOURCES))
 AUBIO_OBJS := $(patsubst $(AUBIO_SRC)/%.c, $(OBJ_DIR)/aubio/%.o, $(AUBIO_SOURCES))
 
 CC ?= gcc
-CFLAGS += -O3 -Wall -Wextra -fPIC
+CFLAGS += -O3 -DNDEBUG -Wall -Wextra -fPIC
 CFLAGS += -I$(ERTS_INCLUDE_DIR) -I$(AUBIO_INC) -I$(AUBIO_SRC)
 CFLAGS += -DHAVE_STDLIB_H=1 -DHAVE_STDIO_H=1 -DHAVE_MATH_H=1 \
           -DHAVE_STRING_H=1 -DHAVE_ERRNO_H=1 -DHAVE_LIMITS_H=1 \

@@ -5,8 +5,13 @@
 #include <erl_nif.h>
 #include <string.h>
 
+static ERL_NIF_TERM make_error_tuple(ErlNifEnv* env, const char* reason)
+{
+	return enif_make_tuple2(env, enif_make_atom(env, "error"), enif_make_atom(env, reason));
+}
+
 static ERL_NIF_TERM run_pitch_analysis(ErlNifEnv* env,
-                                       const float* mono_samples,
+                                       const unsigned char* mono_bytes,
                                        size_t total_samples,
                                        unsigned int sample_rate,
                                        unsigned int win_s,
@@ -15,21 +20,34 @@ static ERL_NIF_TERM run_pitch_analysis(ErlNifEnv* env,
                                        double tolerance,
                                        double silence_db)
 {
+	if(hop_s == 0 || win_s < hop_s || sample_rate == 0) {
+		return make_error_tuple(env, "invalid_params");
+	}
+
 	aubio_pitch_t* pitch = new_aubio_pitch(method, win_s, hop_s, sample_rate);
 	if(!pitch) {
-		return enif_make_badarg(env);
+		return make_error_tuple(env, "invalid_method");
+	}
+
+	fvec_t* in = new_fvec(hop_s);
+	fvec_t* out = new_fvec(1);
+	if(!in || !out) {
+		if(in)
+			del_fvec(in);
+		if(out)
+			del_fvec(out);
+		del_aubio_pitch(pitch);
+		return make_error_tuple(env, "allocation_failed");
 	}
 
 	aubio_pitch_set_unit(pitch, "Hz");
 	aubio_pitch_set_tolerance(pitch, (smpl_t)tolerance);
 	aubio_pitch_set_silence(pitch, (smpl_t)silence_db);
 
-	fvec_t* in = new_fvec(hop_s);
-	fvec_t* out = new_fvec(1);
 	ERL_NIF_TERM acc = enif_make_list(env, 0);
 
 	for(size_t offset = 0; offset + hop_s <= total_samples; offset += hop_s) {
-		memcpy(in->data, mono_samples + offset, hop_s * sizeof(float));
+		memcpy(in->data, mono_bytes + (offset * sizeof(float)), hop_s * sizeof(float));
 		aubio_pitch_do(pitch, in, out);
 
 		double time_sec = (double)offset / (double)sample_rate;
@@ -49,7 +67,7 @@ static ERL_NIF_TERM run_pitch_analysis(ErlNifEnv* env,
 
 	ERL_NIF_TERM result;
 	enif_make_reverse_list(env, acc, &result);
-	return result;
+	return enif_make_tuple2(env, enif_make_atom(env, "ok"), result);
 }
 
 static ERL_NIF_TERM extract_pitch(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
@@ -67,15 +85,10 @@ static ERL_NIF_TERM extract_pitch(ErlNifEnv* env, int argc, const ERL_NIF_TERM a
 		return enif_make_badarg(env);
 	}
 
-	if(hop_s == 0 || win_s < hop_s || sample_rate == 0) {
-		return enif_make_badarg(env);
-	}
-
-	const float* samples = (const float*)pcm_bin.data;
 	size_t total_samples = pcm_bin.size / sizeof(float);
 
 	return run_pitch_analysis(
-	    env, samples, total_samples, sample_rate, win_s, hop_s, method, tolerance, silence_db);
+	    env, pcm_bin.data, total_samples, sample_rate, win_s, hop_s, method, tolerance, silence_db);
 }
 
 static ERL_NIF_TERM extract_pitch_file(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
@@ -94,7 +107,7 @@ static ERL_NIF_TERM extract_pitch_file(ErlNifEnv* env, int argc, const ERL_NIF_T
 	}
 
 	if(hop_s == 0 || win_s < hop_s) {
-		return enif_make_badarg(env);
+		return make_error_tuple(env, "invalid_params");
 	}
 
 	drmp3_config config;
@@ -105,8 +118,7 @@ static ERL_NIF_TERM extract_pitch_file(ErlNifEnv* env, int argc, const ERL_NIF_T
 	if(!interleaved || total_frames == 0 || config.channels == 0) {
 		if(interleaved)
 			drmp3_free(interleaved, NULL);
-		return enif_make_tuple2(
-		    env, enif_make_atom(env, "error"), enif_make_atom(env, "cannot_open_file"));
+		return make_error_tuple(env, "cannot_open_file");
 	}
 
 	// Downmix to mono in-place if stereo/multi-channel
@@ -122,7 +134,7 @@ static ERL_NIF_TERM extract_pitch_file(ErlNifEnv* env, int argc, const ERL_NIF_T
 
 	unsigned int actual_sr = (sample_rate == 0) ? config.sampleRate : sample_rate;
 	ERL_NIF_TERM result = run_pitch_analysis(env,
-	                                         interleaved,
+	                                         (const unsigned char*)interleaved,
 	                                         (size_t)total_frames,
 	                                         actual_sr,
 	                                         win_s,
@@ -132,12 +144,7 @@ static ERL_NIF_TERM extract_pitch_file(ErlNifEnv* env, int argc, const ERL_NIF_T
 	                                         silence_db);
 
 	drmp3_free(interleaved, NULL);
-
-	if(enif_is_exception(env, result) || enif_is_atom(env, result)) {
-		return result;
-	}
-
-	return enif_make_tuple2(env, enif_make_atom(env, "ok"), result);
+	return result;
 }
 
 static ErlNifFunc nif_funcs[] = {

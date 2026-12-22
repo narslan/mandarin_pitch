@@ -1,19 +1,20 @@
 defmodule MandarinPitch.MixProject do
   use Mix.Project
-  @github_url "https://github.com/narslan/mandarin_pitch/releases/download"
-  @version "0.3.0"
+  @github_url "https://github.com/narslan/mandarin_pitch"
+  @version "0.3.1"
 
   def project do
     [
       app: :mandarin_pitch,
       version: @version,
-      elixir: "~> 1.20",
+      elixir: "~> 1.18",
       package: package(),
+      docs: docs(),
       compilers: [:elixir_make] ++ Mix.compilers(),
       make_targets: ["all", "-s"],
       make_clean: ["clean"],
       make_precompiler: {:nif, CCPrecompiler},
-      make_precompiler_url: "#{@github_url}/v#{@version}/@{artefact_filename}",
+      make_precompiler_url: "#{@github_url}/releases/download/v#{@version}/@{artefact_filename}",
       make_precompiler_filename: "mandarin_pitch",
       make_force_build: System.get_env("AUBIO_BUILD") in ["1", "true"],
       cc_precompiler: [
@@ -60,9 +61,18 @@ defmodule MandarinPitch.MixProject do
   defp package do
     [
       description: "Vocal pitch extraction with Elixir and aubio",
-      files: ~w(lib c_src Makefile mix.exs checksum.exs README.md LICENSE),
+      files: ~w(lib c_src Makefile mix.exs checksum.exs README.md CHANGELOG.md LICENSE),
       licenses: ["MIT"],
-      links: %{"GitHub" => "https://github.com/narslan/mandarin_pitch"}
+      links: %{"GitHub" => @github_url}
+    ]
+  end
+
+  defp docs do
+    [
+      main: "readme",
+      extras: ["README.md", "CHANGELOG.md"],
+      source_url: @github_url,
+      source_ref: "v#{@version}"
     ]
   end
 end
